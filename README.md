@@ -37,7 +37,7 @@ Download `jellyfin-plugin-kinopoisk_<version>.zip` matching your Jellyfin versio
 | Person  | ✔        | ✔      | photos                    | ✔                 |
 
 The Kinopoisk id field («КиноПоиск») is shown in «Edit metadata» for movies, series, episodes and people. Episodes get no
-kinopoisk.ru link: the site has no page for a single episode.
+kinopoisk.ru link.
 
 - Movies without a Kinopoisk id are matched by name and year, then by file name
   (`The.Matrix.1999.1080p.BluRay.mkv` → «Матрица»). The year only ranks the matches (titles released that year come
@@ -48,8 +48,10 @@ kinopoisk.ru link: the site has no page for a single episode.
   1. by the Kinopoisk id typed into the episode's «КиноПоиск» field in «Edit metadata». The library's season and
      episode numbers are kept, so this also fixes series numbered differently from Kinopoisk;
   2. by season/episode number in the full season list, for series on the Kinopoisk streaming service;
-  3. among the 30 latest released and the 30 next announced episodes (a Kinopoisk API limit), which carry the episode's
-     Kinopoisk id.
+  3. by season/episode number in any other series: the series query of Kinopoisk's mobile site gives the episode's
+     Kinopoisk id, title, original title and description, and the release date comes from the 30 latest released and
+     30 next announced episodes (a Kinopoisk API limit) or, for older episodes, from the series' episode list page
+     (`kinopoisk.ru/film/{id}/episodes/`).
 - Cast & crew include cinematographers (role «Оператор», shown under Crew — Jellyfin has no cinematographer kind) and
   designers («Художник»); dubbing actors («Озвучка») on request.
 - Studios are the networks and distributors Kinopoisk lists (e.g. «HBO», «Каро-Премьер»); Kinopoisk's API exposes no
@@ -77,9 +79,6 @@ kinopoisk.ru link: the site has no page for a single episode.
   `tt0133093` finds nothing). Use a `kp…` tag in the name instead.
 - **Trailers.** Kinopoisk gives either a trailer page (Jellyfin cannot play an HTML page) or a signed stream URL that
   expires within days and exists only for some titles.
-- **Older episodes of series that are not on the Kinopoisk streaming service.** Only the 30 latest released and the
-  30 next announced episodes can be matched: the API caps both lists at 30, and since the end of October 2026 the
-  site's episode list page (`kinopoisk.ru/film/{id}/episodes/`) answers with the Yandex login instead of the list.
 
 ## Settings
 
@@ -121,6 +120,10 @@ Accepted forms: `kp301`, `kp-301`, `kp_301`, `kp=301`, `kpid-301`, `kinopoisk-30
   refresh. If Kinopoisk does not know the id, the item gets no metadata rather than a guess by name.
 - Episodes use the id of their series.
 
+The episode list page is read with the cookie `disable_server_sso_redirect=1`. Without it kinopoisk.ru redirects every
+page to the Yandex login. If Kinopoisk stops honouring it, the page is skipped with a warning and older episodes only lose
+their release date.
+
 ## Development
 
 Requires the .NET 10 SDK (see `global.json`).
@@ -144,11 +147,15 @@ the server process, so shared libraries must match what the server ships. All ve
 
 All provider and client tests call the live Kinopoisk API — nothing is mocked — so CI sees Kinopoisk changes as soon as
 they happen. They use long-lived titles (`tests/.../KnownTitles.cs`) and only check ranges for values that drift, such as
-ratings. The only fake is an HTTP handler in the retry tests, which checks the plugin's own retry logic.
+ratings. The only fakes are an HTTP handler in the retry tests, which checks the plugin's own retry logic, and a few rows
+copied from the real episode list page, which pin parsing cases live pages do not reliably show (announced episodes
+without dates, Kinopoisk's placeholder titles).
 
 The GraphQL documents in `src/Jellyfin.Plugin.Kinopoisk/Api/Queries` are Kinopoisk's own: the server rejects any
 document it does not know (`the query is not allowed`), so they cannot be edited, only replaced with fresh copies taken
-from the site.
+from the site. The site's JavaScript holds them precompiled (`{kind:"Document",definitions:[…]}`); print one with the
+`graphql` package's `print` without reordering its definitions. Whitespace does not matter, but the server rejects
+reordered fragments.
 
 ## CI
 

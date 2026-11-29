@@ -153,6 +153,16 @@ public sealed class KinopoiskClient : IKinopoiskClient
     }
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<FilmEpisode>> GetEpisodeGuideAsync(int seriesId, CancellationToken cancellationToken)
+        => CachedAsync($"guide:{seriesId}", () => FetchEpisodeGuideAsync(seriesId, cancellationToken));
+
+    /// <inheritdoc />
+    public Task<FilmEpisode?> GetEpisodeAsync(int seriesId, int seasonNumber, int episodeNumber, CancellationToken cancellationToken)
+        => CachedAsync(
+            $"episode:{seriesId}:{seasonNumber}:{episodeNumber}",
+            () => FetchEpisodeAsync(seriesId, seasonNumber, episodeNumber, cancellationToken));
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<FilmEpisode>> GetSeasonEpisodesAsync(string seasonContentId, CancellationToken cancellationToken)
         => CachedAsync($"season:{seasonContentId}", () => FetchSeasonEpisodesAsync(seasonContentId, cancellationToken));
 
@@ -180,6 +190,56 @@ public sealed class KinopoiskClient : IKinopoiskClient
         }
 
         return episodes;
+    }
+
+    private async Task<IReadOnlyList<FilmEpisode>> FetchEpisodeGuideAsync(int seriesId, CancellationToken cancellationToken)
+    {
+        string html;
+        try
+        {
+            html = await _transport.GetHtmlAsync($"film/{seriesId}/episodes/", cancellationToken).ConfigureAwait(false);
+        }
+        catch (KinopoiskApiException ex) when (ex.Kind == KinopoiskErrorKind.NotFound)
+        {
+            // Films, and series Kinopoisk lists without episodes, have no episodes page.
+            return [];
+        }
+
+        var episodes = EpisodeGuideParser.Parse(html);
+        if (episodes.Count == 0 && EpisodeGuideParser.IsLoginPage(html))
+        {
+            // Kinopoisk gave up the login-redirect opt-out cookie for this request; the next refresh may pass again.
+            throw new KinopoiskApiException(
+                $"Kinopoisk sent the Yandex login page instead of the episodes of {seriesId}.", KinopoiskErrorKind.Transient);
+        }
+
+        return episodes;
+    }
+
+    // The series page query of the Kinopoisk mobile site, asked only for the episode it shows in place of the series.
+    private async Task<FilmEpisode?> FetchEpisodeAsync(
+        int seriesId, int seasonNumber, int episodeNumber, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _transport.QueryAsync<FilmEpisode>(
+                "TouchTvSeriesBaseInfo",
+                new
+                {
+                    tvSeriesId = seriesId,
+                    isAuthorized = false,
+                    withExternalViewOptions = false,
+                    withPrechosenEpisode = true,
+                    seasonNumber,
+                    episodeNumber,
+                },
+                "data.tvSeries.episode",
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (KinopoiskApiException ex) when (ex.Kind == KinopoiskErrorKind.NotFound)
+        {
+            return null;
+        }
     }
 
     private async Task<FilmInfo> FetchFilmOrSeriesAsync(int id, CancellationToken cancellationToken)

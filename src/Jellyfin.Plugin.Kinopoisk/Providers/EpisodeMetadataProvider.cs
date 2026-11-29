@@ -73,7 +73,8 @@ public sealed class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, E
 
     /// <summary>
     /// Finds the episode: by its stored Kinopoisk id, then by season and episode number in its season (series on the
-    /// streaming service), then among the latest and upcoming episodes.
+    /// streaming service), and otherwise by number in any series, dated from the latest and upcoming episodes or the
+    /// episodes page of the site.
     /// </summary>
     /// <param name="info">The episode info.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -88,9 +89,45 @@ public sealed class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, E
 
         var seasonEpisodes = await GetSeasonEpisodesAsync(series, seriesId, info.ParentIndexNumber, cancellationToken).ConfigureAwait(false);
         var seriesEpisodes = await _client.GetSeriesEpisodesAsync(seriesId, cancellationToken).ConfigureAwait(false);
-        return FindById(info, [.. seasonEpisodes, .. seriesEpisodes])
-            ?? FindByNumber(info, seasonEpisodes)
-            ?? FindByNumber(info, seriesEpisodes);
+        var match = FindById(info, [.. seasonEpisodes, .. seriesEpisodes]) ?? FindByNumber(info, seasonEpisodes);
+        if (match is not null || info.IndexNumber is not { } number || info.ParentIndexNumber is not { } season)
+        {
+            return match;
+        }
+
+        // The episode query has the id and synopsis but no date; the episode lists and the episodes page have the date.
+        var dated = FindByNumber(info, seriesEpisodes)
+            ?? FindByNumber(info, await GetEpisodeGuideAsync(seriesId, cancellationToken).ConfigureAwait(false));
+        var episode = await GetEpisodeByNumberAsync(seriesId, season, number, cancellationToken).ConfigureAwait(false);
+        return episode is null ? dated : episode with { ReleaseDate = dated?.ReleaseDate };
+    }
+
+    // When the episode query fails the episode still gets the titles and date of the lists or the episodes page.
+    private async Task<FilmEpisode?> GetEpisodeByNumberAsync(int seriesId, int season, int number, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _client.GetEpisodeAsync(seriesId, season, number, cancellationToken).ConfigureAwait(false);
+        }
+        catch (KinopoiskApiException ex)
+        {
+            LookupFailure.Log(_logger, ex, $"S{season}E{number} of {seriesId}");
+            return null;
+        }
+    }
+
+    // The episodes page is the last resort for dates; when it is unavailable the episode simply has none.
+    private async Task<IReadOnlyList<FilmEpisode>> GetEpisodeGuideAsync(int seriesId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _client.GetEpisodeGuideAsync(seriesId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (KinopoiskApiException ex)
+        {
+            LookupFailure.Log(_logger, ex, $"the episodes page of {seriesId}");
+            return [];
+        }
     }
 
     // An episode matched by its stored id may be numbered differently on Kinopoisk (e.g. anime with absolute

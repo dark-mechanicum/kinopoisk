@@ -79,6 +79,45 @@ public sealed class SeriesAndPersonApiLiveTests : IDisposable
     }
 
     [Fact]
+    public async Task EpisodeGuide_ReturnsEverySeasonWithTitlesAndDates()
+    {
+        var episodes = await Client.GetEpisodeGuideAsync(KnownTitles.GameOfThronesId, _token);
+
+        var seasonLengths = episodes.GroupBy(e => e.Season?.Number).OrderBy(g => g.Key).Select(g => g.Count());
+        Assert.Equal(KnownTitles.GameOfThronesSeasonLengths, seasonLengths);
+        var pilot = Assert.Single(episodes, e => e is { Number: 1, Season.Number: 1 });
+        Assert.Equal("Зима близко", pilot.Title?.Russian);
+        Assert.Equal("Winter Is Coming", pilot.Title?.Original);
+        Assert.Equal("2011-04-17", pilot.ReleaseDate?.Date);
+        Assert.Equal("DAY", pilot.ReleaseDate?.Accuracy);
+        Assert.All(episodes, e => Assert.False(string.IsNullOrWhiteSpace(e.Title?.Display)));
+    }
+
+    [Fact]
+    public async Task EpisodeGuide_OlderEpisodesThanTheEpisodeListsReach()
+    {
+        var episodes = await Client.GetEpisodeGuideAsync(KnownTitles.ApothecaryDiariesId, _token);
+
+        Assert.Equal(72, episodes.Count);
+        var first = Assert.Single(episodes, e => e is { Number: 1, Season.Number: 1 });
+        Assert.Equal("Маомао", first.Title?.Russian);
+        Assert.Equal("2023-10-21", first.ReleaseDate?.Date);
+    }
+
+    [Fact]
+    public async Task EpisodeGuide_LongRunningSeriesIsOnOnePage()
+    {
+        var episodes = await Client.GetEpisodeGuideAsync(KnownTitles.SimpsonsId, _token);
+
+        Assert.True(episodes.Count >= KnownTitles.SimpsonsEpisodesListed);
+        Assert.Equal(episodes.Count, episodes.DistinctBy(e => (e.Season?.Number, e.Number)).Count());
+    }
+
+    [Fact]
+    public async Task EpisodeGuide_FilmHasNoEpisodes()
+        => Assert.Empty(await Client.GetEpisodeGuideAsync(KnownTitles.MatrixId, _token));
+
+    [Fact]
     [Trait("Category", StreamingCatalog.Category)]
     public async Task FilmPage_ReturnsSeasonsWithContentIds()
     {
