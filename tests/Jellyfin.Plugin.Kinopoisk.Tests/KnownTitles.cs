@@ -65,10 +65,4 @@ public static class KnownTitles
 
     /// <summary>Episode id of «Монолог фармацевта» S3E3, an announced episode.</summary>
     public const int ApothecaryDiariesS3E3Id = 14262890;
-
-    /// <summary>Number of «Симпсоны» episodes the episodes page of the site listed in October 2026; it only grows.</summary>
-    public const int SimpsonsEpisodesListed = 769;
-
-    /// <summary>«Игра престолов» episode count by season on the episodes page of the site.</summary>
-    public static readonly int[] GameOfThronesSeasonLengths = [10, 10, 10, 10, 10, 10, 7, 6];
 }

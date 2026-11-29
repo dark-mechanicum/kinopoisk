@@ -78,14 +78,6 @@ public interface IKinopoiskClient
     Task<IReadOnlyList<FilmEpisode>> GetSeriesEpisodesAsync(int seriesId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets every episode of a series from the episodes page of the site: titles and release dates, without ids.
-    /// </summary>
-    /// <param name="seriesId">The Kinopoisk id.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The episodes by season; empty when Kinopoisk has no episodes page for the title (e.g. a film).</returns>
-    Task<IReadOnlyList<FilmEpisode>> GetEpisodeGuideAsync(int seriesId, CancellationToken cancellationToken);
-
-    /// <summary>
     /// Gets every episode of a season available on the streaming service.
     /// </summary>
     /// <param name="seasonContentId">The season content UUID.</param>

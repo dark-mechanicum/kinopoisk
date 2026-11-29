@@ -73,7 +73,7 @@ public sealed class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, E
 
     /// <summary>
     /// Finds the episode: by its stored Kinopoisk id, then by season and episode number in its season (series on the
-    /// streaming service), among the latest and upcoming episodes, and finally in the episodes page of the site.
+    /// streaming service), then among the latest and upcoming episodes.
     /// </summary>
     /// <param name="info">The episode info.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -88,30 +88,9 @@ public sealed class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, E
 
         var seasonEpisodes = await GetSeasonEpisodesAsync(series, seriesId, info.ParentIndexNumber, cancellationToken).ConfigureAwait(false);
         var seriesEpisodes = await _client.GetSeriesEpisodesAsync(seriesId, cancellationToken).ConfigureAwait(false);
-        var match = FindById(info, [.. seasonEpisodes, .. seriesEpisodes])
+        return FindById(info, [.. seasonEpisodes, .. seriesEpisodes])
             ?? FindByNumber(info, seasonEpisodes)
             ?? FindByNumber(info, seriesEpisodes);
-        if (match is not null || info.IndexNumber is null || info.ParentIndexNumber is null)
-        {
-            return match;
-        }
-
-        var guide = await GetEpisodeGuideAsync(seriesId, cancellationToken).ConfigureAwait(false);
-        return FindByNumber(info, guide);
-    }
-
-    // The episodes page is the last resort; when it is unavailable the episode simply stays unmatched.
-    private async Task<IReadOnlyList<FilmEpisode>> GetEpisodeGuideAsync(int seriesId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await _client.GetEpisodeGuideAsync(seriesId, cancellationToken).ConfigureAwait(false);
-        }
-        catch (KinopoiskApiException ex)
-        {
-            LookupFailure.Log(_logger, ex, $"the episodes page of {seriesId}");
-            return [];
-        }
     }
 
     // An episode matched by its stored id may be numbered differently on Kinopoisk (e.g. anime with absolute

@@ -236,23 +236,6 @@ public sealed class SeriesProvidersLiveTests : IDisposable
     }
 
     [Fact]
-    public async Task Episode_OlderThanTheEpisodeLists_FilledFromEpisodeGuide()
-    {
-        IRemoteMetadataProvider<Episode, EpisodeInfo> provider = _services.Create<EpisodeMetadataProvider>();
-
-        var result = await provider.GetMetadata(SeriesEpisode(KnownTitles.GameOfThronesId, 1, 1), _token);
-
-        Assert.True(result.HasMetadata);
-        Assert.Equal("Зима близко", result.Item.Name);
-        Assert.Equal("Winter Is Coming", result.Item.OriginalTitle);
-        Assert.Equal(new DateTime(2011, 4, 17, 0, 0, 0, DateTimeKind.Utc), result.Item.PremiereDate);
-        Assert.Equal(2011, result.Item.ProductionYear);
-
-        // The episodes page has no ids; a made-up one would be worse than none.
-        Assert.False(result.Item.TryGetKinopoiskId(out _));
-    }
-
-    [Fact]
     public async Task Episode_StoredKinopoiskId_WinsOverNumbersWhichAreKept()
     {
         IRemoteMetadataProvider<Episode, EpisodeInfo> provider = _services.Create<EpisodeMetadataProvider>();

@@ -153,10 +153,6 @@ public sealed class KinopoiskClient : IKinopoiskClient
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<FilmEpisode>> GetEpisodeGuideAsync(int seriesId, CancellationToken cancellationToken)
-        => CachedAsync($"guide:{seriesId}", () => FetchEpisodeGuideAsync(seriesId, cancellationToken));
-
-    /// <inheritdoc />
     public Task<IReadOnlyList<FilmEpisode>> GetSeasonEpisodesAsync(string seasonContentId, CancellationToken cancellationToken)
         => CachedAsync($"season:{seasonContentId}", () => FetchSeasonEpisodesAsync(seasonContentId, cancellationToken));
 
@@ -181,30 +177,6 @@ public sealed class KinopoiskClient : IKinopoiskClient
             {
                 break;
             }
-        }
-
-        return episodes;
-    }
-
-    private async Task<IReadOnlyList<FilmEpisode>> FetchEpisodeGuideAsync(int seriesId, CancellationToken cancellationToken)
-    {
-        string html;
-        try
-        {
-            html = await _transport.GetHtmlAsync($"film/{seriesId}/episodes/", cancellationToken).ConfigureAwait(false);
-        }
-        catch (KinopoiskApiException ex) when (ex.Kind == KinopoiskErrorKind.NotFound)
-        {
-            // Films, and series Kinopoisk lists without episodes, have no episodes page.
-            return [];
-        }
-
-        var episodes = EpisodeGuideParser.Parse(html);
-        if (episodes.Count == 0 && EpisodeGuideParser.IsLoginPage(html))
-        {
-            // Kinopoisk gave up the login-redirect opt-out cookie for this request; the next refresh may pass again.
-            throw new KinopoiskApiException(
-                $"Kinopoisk sent the Yandex login page instead of the episodes of {seriesId}.", KinopoiskErrorKind.Transient);
         }
 
         return episodes;
