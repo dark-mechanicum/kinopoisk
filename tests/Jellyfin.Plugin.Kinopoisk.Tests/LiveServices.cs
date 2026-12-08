@@ -3,13 +3,16 @@ using System.Net.Http;
 using Jellyfin.Plugin.Kinopoisk.Api;
 using Jellyfin.Plugin.Kinopoisk.Common;
 using Jellyfin.Plugin.Kinopoisk.Configuration;
+using Jellyfin.Plugin.Kinopoisk.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Kinopoisk.Tests;
 
 /// <summary>
 /// The real plugin services, wired like Jellyfin does it, talking to the live Kinopoisk API.
 /// A fresh instance (and therefore a fresh cache) is created per test class.
+/// The plugin's log goes to the test output: providers swallow Kinopoisk failures and only log them.
 /// </summary>
 public sealed class LiveServices : IDisposable
 {
@@ -22,7 +25,10 @@ public sealed class LiveServices : IDisposable
     public LiveServices(IKinopoiskOptions? options = null)
     {
         var services = new ServiceCollection()
-            .AddLogging()
+            .AddLogging(logging => logging
+                .SetMinimumLevel(LogLevel.Debug)
+                .AddFilter("System.Net.Http.HttpClient", LogLevel.Warning)
+                .Services.AddSingleton<ILoggerProvider, TestOutputLoggerProvider>())
             .AddMemoryCache();
 
         if (options is not null)

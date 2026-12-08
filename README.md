@@ -71,7 +71,10 @@ kinopoisk.ru link.
 - With «Тег Топ-250» enabled, films and series in a Kinopoisk Top-250 get the tag **«Топ-250 КиноПоиска»**. Jellyfin adds
   tags to the existing ones, so a title that later drops out of the list keeps the tag until «Replace all metadata».
 - Responses are cached for an hour; requests are sent one at a time and retried with backoff on 429, 5xx, timeouts and
-  network errors. An outdated Kinopoisk id is logged as one warning line, not as an error.
+  network errors: up to 5 attempts over about 7 seconds. An outdated Kinopoisk id is logged as one warning line, not as
+  an error.
+- Artwork comes from several Kinopoisk sources. When one of the extra ones (the streaming page, an image category)
+  fails, it is logged and the artwork of the other sources is kept.
 
 ### Not supported
 
@@ -147,9 +150,10 @@ the server process, so shared libraries must match what the server ships. All ve
 
 All provider and client tests call the live Kinopoisk API — nothing is mocked — so CI sees Kinopoisk changes as soon as
 they happen. They use long-lived titles (`tests/.../KnownTitles.cs`) and only check ranges for values that drift, such as
-ratings. The only fakes are an HTTP handler in the retry tests, which checks the plugin's own retry logic, and a few rows
-copied from the real episode list page, which pin parsing cases live pages do not reliably show (announced episodes
-without dates, Kinopoisk's placeholder titles).
+ratings. The plugin's log is written to the test output, so a failed test shows the request that failed and what
+Kinopoisk answered. The only fakes are an HTTP handler in the retry tests, which checks the plugin's own retry logic,
+and a few rows copied from the real episode list page, which pin parsing cases live pages do not reliably show
+(announced episodes without dates, Kinopoisk's placeholder titles).
 
 The GraphQL documents in `src/Jellyfin.Plugin.Kinopoisk/Api/Queries` are Kinopoisk's own: the server rejects any
 document it does not know (`the query is not allowed`), so they cannot be edited, only replaced with fresh copies taken

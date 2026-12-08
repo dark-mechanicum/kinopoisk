@@ -33,6 +33,6 @@ public sealed class MovieImageProvider : KinopoiskImageProvider<Movie>
         BaseItem item, int kinopoiskId, CancellationToken cancellationToken)
     {
         var film = await Client.GetTitleAsync(kinopoiskId, cancellationToken).ConfigureAwait(false);
-        return await FilmImageCollector.CollectAsync(Client, film, cancellationToken).ConfigureAwait(false);
+        return await new FilmImageCollector(Client, Logger).CollectAsync(film, cancellationToken).ConfigureAwait(false);
     }
 }

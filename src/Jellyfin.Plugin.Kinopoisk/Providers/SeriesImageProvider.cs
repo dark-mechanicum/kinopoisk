@@ -33,6 +33,6 @@ public sealed class SeriesImageProvider : KinopoiskImageProvider<Series>
         BaseItem item, int kinopoiskId, CancellationToken cancellationToken)
     {
         var series = await Client.GetSeriesAsync(kinopoiskId, cancellationToken).ConfigureAwait(false);
-        return await FilmImageCollector.CollectAsync(Client, series, cancellationToken).ConfigureAwait(false);
+        return await new FilmImageCollector(Client, Logger).CollectAsync(series, cancellationToken).ConfigureAwait(false);
     }
 }

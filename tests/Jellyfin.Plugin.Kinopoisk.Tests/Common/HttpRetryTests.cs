@@ -23,6 +23,7 @@ public sealed class HttpRetryTests
     [InlineData(1, 0.4, 0.6)]
     [InlineData(2, 0.8, 1.2)]
     [InlineData(3, 1.6, 2.4)]
+    [InlineData(4, 3.2, 4.8)]
     public void GetDelay_BacksOffExponentiallyWithJitter(int attempt, double minSeconds, double maxSeconds)
         => Assert.InRange(HttpRetry.GetDelay(attempt, null).TotalSeconds, minSeconds, maxSeconds);
 
