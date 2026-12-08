@@ -33,11 +33,15 @@ Download `jellyfin-plugin-kinopoisk_<version>.zip` matching your Jellyfin versio
 | ------- | -------- | ------ | ------------------------- | ----------------- |
 | Movie   | ✔        | ✔      | posters, backdrops, logos | ✔                 |
 | Series  | ✔        | ✔      | posters, backdrops, logos | ✔                 |
-| Episode | ✔        | ✔      | —                         | —                 |
+| Episode | ✔        | ✔      | —                         | ✔                 |
 | Person  | ✔        | ✔      | photos                    | ✔                 |
 
-The Kinopoisk id field («КиноПоиск») is shown in «Edit metadata» for movies, series, episodes and people. Episodes get no
-kinopoisk.ru link.
+The Kinopoisk id field («КиноПоиск») is shown in «Edit metadata» for movies, series, episodes and people.
+
+An episode links to its own page, `kinopoisk.ru/series/{id}/season-{N}/episode-{M}/`. The link is stored when the
+episode is refreshed and uses Kinopoisk's numbering of the matched episode. Episodes refreshed before 12.4.2.0 are linked
+by the library's season and episode numbers until their next refresh, which only differs for a series numbered
+differently from Kinopoisk.
 
 - Movies without a Kinopoisk id are matched by name and year, then by file name
   (`The.Matrix.1999.1080p.BluRay.mkv` → «Матрица»). The year only ranks the matches (titles released that year come

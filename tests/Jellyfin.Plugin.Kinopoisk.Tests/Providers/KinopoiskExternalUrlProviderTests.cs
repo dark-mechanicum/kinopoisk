@@ -32,8 +32,17 @@ public sealed class KinopoiskExternalUrlProviderTests
         => Assert.Empty(_provider.GetExternalUrls(new Movie()));
 
     [Fact]
+    public void GetExternalUrls_EpisodeLinksToItsStoredEpisodePage()
+    {
+        var episode = new Episode();
+        episode.SetEpisodePath("series/464963/season-8/episode-6");
+
+        Assert.Equal(["https://www.kinopoisk.ru/series/464963/season-8/episode-6/"], _provider.GetExternalUrls(episode));
+    }
+
+    [Fact]
     public void GetExternalUrls_NothingForUnsupportedType()
-        => Assert.Empty(_provider.GetExternalUrls(WithId(new Episode(), 1)));
+        => Assert.Empty(_provider.GetExternalUrls(WithId(new Season(), 1)));
 
     private static BaseItem WithId(BaseItem item, int id)
     {

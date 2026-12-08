@@ -30,6 +30,22 @@ public sealed record FilmEpisode : BaseMetadata
     /// <summary>Gets the cover.</summary>
     public Image? Cover { get; init; }
 
+    /// <summary>
+    /// Builds the path of an episode's page on the site.
+    /// </summary>
+    /// <param name="seriesId">The Kinopoisk id of the series.</param>
+    /// <param name="season">The season number.</param>
+    /// <param name="number">The episode number within the season.</param>
+    /// <returns>The path, e.g. <c>series/464963/season-8/episode-6</c>.</returns>
+    public static string ToPagePath(int seriesId, int season, int number) => $"series/{seriesId}/season-{season}/episode-{number}";
+
+    /// <summary>
+    /// Gets the path of this episode's page on the site, by Kinopoisk's own numbering.
+    /// </summary>
+    /// <param name="seriesId">The Kinopoisk id of the series.</param>
+    /// <returns>The path, or null when Kinopoisk gave no season or episode number.</returns>
+    public string? GetPagePath(int seriesId) => Season is null || Number <= 0 ? null : ToPagePath(seriesId, Season.Number, Number);
+
     /// <inheritdoc />
     public override RemoteSearchResult ToSearchResult()
     {

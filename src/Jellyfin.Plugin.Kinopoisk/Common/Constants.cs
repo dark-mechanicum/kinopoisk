@@ -36,6 +36,12 @@ public static class Constants
     public const string ContentIdKey = "kinopoisk-content";
 
     /// <summary>
+    /// The provider id key holding the path of an episode's page on the site,
+    /// e.g. <c>series/464963/season-8/episode-6</c>.
+    /// </summary>
+    public const string EpisodePathKey = "kinopoisk-episode";
+
+    /// <summary>
     /// The language of fetched metadata.
     /// </summary>
     public const string MetadataLanguage = "ru";
