@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Jellyfin.Plugin.Kinopoisk.Common;
 using MediaBrowser.Model.Entities;
@@ -58,4 +59,21 @@ public static class ProviderIdExtensions
             item.SetProviderId(Constants.ContentIdKey, contentId);
         }
     }
+
+    /// <summary>
+    /// Gets the path of the episode's page on the site, stored when the episode was matched.
+    /// </summary>
+    /// <param name="item">The entity.</param>
+    /// <param name="episodePath">The path, e.g. <c>series/464963/season-8/episode-6</c>.</param>
+    /// <returns><c>true</c> when a path is stored.</returns>
+    public static bool TryGetEpisodePath(this IHasProviderIds item, [NotNullWhen(true)] out string? episodePath)
+        => item.TryGetProviderId(Constants.EpisodePathKey, out episodePath) && !string.IsNullOrWhiteSpace(episodePath);
+
+    /// <summary>
+    /// Stores the path of the episode's page on the site.
+    /// </summary>
+    /// <param name="item">The entity.</param>
+    /// <param name="episodePath">The path.</param>
+    public static void SetEpisodePath(this IHasProviderIds item, string episodePath)
+        => item.SetProviderId(Constants.EpisodePathKey, episodePath);
 }

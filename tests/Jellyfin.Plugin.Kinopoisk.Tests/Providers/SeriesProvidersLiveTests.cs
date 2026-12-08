@@ -269,6 +269,9 @@ public sealed class SeriesProvidersLiveTests : IDisposable
         Assert.Equal(KnownTitles.GameOfThronesFinaleId, id);
         Assert.Equal(1, result.Item.ParentIndexNumber);
         Assert.Equal(1, result.Item.IndexNumber);
+
+        // The kinopoisk.ru link follows Kinopoisk's numbering of the matched episode, not the library's.
+        Assert.Equal("series/464963/season-8/episode-6", result.Item.GetProviderId(Constants.EpisodePathKey));
     }
 
     [Fact]

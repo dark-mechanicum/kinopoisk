@@ -49,6 +49,7 @@ public sealed class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, E
             if (episode is not null)
             {
                 result.FillFrom(episode);
+                StoreEpisodePath(result.Item, episode, info);
                 KeepLibraryNumbering(result.Item, info);
             }
         }
@@ -81,7 +82,7 @@ public sealed class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, E
     /// <returns>The episode, or null.</returns>
     public async Task<FilmEpisode?> FindEpisodeAsync(EpisodeInfo info, CancellationToken cancellationToken)
     {
-        var series = new SeriesInfo { ProviderIds = info.SeriesProviderIds };
+        var series = GetSeries(info);
         if (!series.TryGetKinopoiskId(out var seriesId))
         {
             return null;
@@ -137,6 +138,18 @@ public sealed class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, E
         item.IndexNumber = info.IndexNumber ?? item.IndexNumber;
         item.ParentIndexNumber = info.ParentIndexNumber ?? item.ParentIndexNumber;
     }
+
+    // The kinopoisk.ru link of the episode. It is stored with Kinopoisk's numbering of the matched episode,
+    // which the library does not have to share.
+    private static void StoreEpisodePath(Episode item, FilmEpisode episode, EpisodeInfo info)
+    {
+        if (GetSeries(info).TryGetKinopoiskId(out var seriesId) && episode.GetPagePath(seriesId) is { } episodePath)
+        {
+            item.SetEpisodePath(episodePath);
+        }
+    }
+
+    private static SeriesInfo GetSeries(EpisodeInfo info) => new() { ProviderIds = info.SeriesProviderIds };
 
     private static FilmEpisode? FindById(EpisodeInfo info, IEnumerable<FilmEpisode> episodes)
         => info.TryGetKinopoiskId(out var episodeId) ? episodes.FirstOrDefault(e => e.Id == episodeId) : null;
