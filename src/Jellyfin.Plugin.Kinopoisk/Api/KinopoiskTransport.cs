@@ -28,7 +28,9 @@ public sealed class KinopoiskTransport : IDisposable
     private const string RestUrl = Constants.SiteUrl + "/api/";
     private const string PageUrl = Constants.SiteUrl + "/";
     private const string QueryResourcePrefix = "Jellyfin.Plugin.Kinopoisk.Api.Queries.";
-    private const int MaxAttempts = 3;
+
+    // Four pauses of 0.5, 1, 2 and 4 s: a request outlives a Kinopoisk outage of about 7 s.
+    private const int MaxAttempts = 5;
 
     // Without it every kinopoisk.ru page redirects to the Yandex login (sso.passport.yandex.ru) instead of rendering.
     private const string SsoRedirectOptOutCookie = "disable_server_sso_redirect=1";

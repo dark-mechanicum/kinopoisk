@@ -18,6 +18,7 @@ namespace Jellyfin.Plugin.Kinopoisk.Tests.Api;
 public sealed class KinopoiskTransportRetryTests : IDisposable
 {
     private const string FilmBody = """{"data":{"film":{"id":301}}}""";
+    private const int MaxAttempts = 5;
 
     private readonly QueuedHttpMessageHandler _handler = new();
     private readonly KinopoiskTransport _transport;
@@ -53,17 +54,17 @@ public sealed class KinopoiskTransportRetryTests : IDisposable
     }
 
     [Fact]
-    public async Task QueryAsync_ServiceUnavailableEveryTime_GivesUpAfterThreeAttemptsAsTransient()
+    public async Task QueryAsync_ServiceUnavailableEveryTime_GivesUpAfterFiveAttemptsAsTransient()
     {
-        _handler
-            .Respond(HttpStatusCode.ServiceUnavailable)
-            .Respond(HttpStatusCode.ServiceUnavailable)
-            .Respond(HttpStatusCode.ServiceUnavailable);
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
+        {
+            _handler.Respond(HttpStatusCode.ServiceUnavailable, configure: r => r.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.Zero));
+        }
 
         var ex = await Assert.ThrowsAsync<KinopoiskApiException>(() => QueryFilmAsync(_token));
 
         Assert.Equal(KinopoiskErrorKind.Transient, ex.Kind);
-        Assert.Equal(3, _handler.Calls);
+        Assert.Equal(MaxAttempts, _handler.Calls);
     }
 
     [Fact]
@@ -103,10 +104,10 @@ public sealed class KinopoiskTransportRetryTests : IDisposable
     [Fact]
     public async Task QueryAsync_NetworkErrorEveryTime_FailsAsTransient()
     {
-        _handler
-            .Throw(new HttpRequestException("down"))
-            .Throw(new HttpRequestException("down"))
-            .Throw(new HttpRequestException("down"));
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
+        {
+            _handler.Throw(new HttpRequestException("down"));
+        }
 
         var ex = await Assert.ThrowsAsync<KinopoiskApiException>(() => QueryFilmAsync(_token));
 
